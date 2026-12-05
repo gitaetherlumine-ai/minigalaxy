@@ -306,14 +306,13 @@ class LibraryEntry:
 
         for key, file_info in enumerate(download_info['files']):
             try:
-                download_url = self.api.get_real_download_link(file_info["downlink"])
+                download_url, info = self.api.get_real_download_link_and_file_info(file_info["downlink"])
             except ValueError as e:
                 logging.error("Error getting download URL from file_info downlink: %s", file_info["downlink"], exc_info=1)
                 GLib.idle_add(self.parent_window.show_error, _("Download error"), _(str(e)))
                 download_success = False
                 break
 
-            info = self.api.get_download_file_info(file_info["downlink"])
             filename = self._filename_from_url(download_url)
             download_path = os.path.join(target_download_dir, filename)
             # assumption: first file is installer executable

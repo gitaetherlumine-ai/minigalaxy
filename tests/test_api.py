@@ -281,6 +281,19 @@ class TestApiGog(TestCase):
         obs = self.api.get_download_file_info("url").size
         self.assertEqual(exp, obs)
 
+    def test_get_real_download_link_and_file_info_requests_downlink_once(self):
+        self.api._Api__request = MagicMock()
+        self.api._Api__request.return_value = {"downlink": "https://real.link/file.sh", "checksum": "https://checksum.xml"}
+        self.session.get().status_code = http.HTTPStatus.OK
+        self.session.get().text = '<file name="file.sh" md5="8acedf66c0d2986e7dee9af912b7df4f" total_size="36717998"/>'
+
+        link, info = self.api.get_real_download_link_and_file_info("url")
+
+        self.assertEqual("https://real.link/file.sh", link)
+        self.assertEqual("8acedf66c0d2986e7dee9af912b7df4f", info.md5)
+        self.assertEqual(36717998, info.size)
+        self.api._Api__request.assert_called_once_with("url")
+
     def test_get_user_info_from_api(self):
         username = "test"
         self.api._Api__request = MagicMock()

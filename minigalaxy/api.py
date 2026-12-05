@@ -245,8 +245,13 @@ class Api:
         # This is just a backup, if the preferred language has been found, this part won't execute
         return download_info
 
-    def get_real_download_link(self, url):
-        return self.__request(url)['downlink']
+    def get_real_download_link_and_file_info(self, url) -> tuple[str, FileInfo]:
+        """
+        Returns the real download link of a file and its FileInfo (see get_download_file_info), with one request to url
+        :param url: Url to get download and checksum links from the API
+        """
+        link_data = self.__request(url)
+        return link_data['downlink'], self.__file_info_from(link_data)
 
     def get_download_file_info(self, url):
         """
@@ -254,9 +259,12 @@ class Api:
         :param url: Url to get download and checksum links from the API
         :return: a FileInfo object with md5 set to the md5 or and empty string and size set to the file size or 0
         """
+        return self.__file_info_from(self.__request(url))
+
+    def __file_info_from(self, checksum_data: dict) -> FileInfo:
+        """:param checksum_data: the API response for a downlink url, holding the url of the XML checksum file"""
         file_info = FileInfo(md5="", size=0)
         try:
-            checksum_data = self.__request(url)
             if 'checksum' in checksum_data.keys() and len(checksum_data['checksum']) > 0:
                 xml_data = self.__get_xml_checksum(checksum_data['checksum'])
                 if "md5" in xml_data.keys() and len(xml_data["md5"]) > 0:
